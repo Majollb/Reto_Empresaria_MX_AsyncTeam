@@ -1,0 +1,40 @@
+# Python caches y compilados
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+ENV/
+
+# Variables de entorno y secretos locales
+.env
+.env.*
+!.env.example
+
+# Bases de datos locales y archivos subidos en ejecución
+*.db
+*.sqlite
+*.sqlite3
+database/tickets.db
+uploads/*
+!uploads/.gitkeep
+
+# Logs, respaldos, SO, IDEs y empaquetados
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.zip
