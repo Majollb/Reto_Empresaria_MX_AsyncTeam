@@ -1,0 +1,31 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+echo =========================================================================
+echo   AUTOMATIZACION Y SOFTWARE DEL BAJIO - Pruebas Integrales de Sprints
+echo   Sprint 1 (HU-01 a HU-03) + Sprint 2 (HU-04 a HU-06) + Sprint 3 (HU-07 a HU-09)
+echo =========================================================================
+
+set "PYTHON_EXE="
+
+where python >nul 2>nul
+if %ERRORLEVEL% EQU 0 (
+    set "PYTHON_EXE=python"
+    goto found
+)
+
+where py >nul 2>nul
+if %ERRORLEVEL% EQU 0 (
+    set "PYTHON_EXE=py"
+    goto found
+)
+
+:notfound
+echo [ERROR] No se encontro Python en el sistema.
+pause
+exit /b 1
+
+:found
+"%PYTHON_EXE%" tests/run_all_tests.py
+pause
+
