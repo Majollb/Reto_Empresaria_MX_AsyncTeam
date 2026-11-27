@@ -1,0 +1,492 @@
+{% from "_macros.html" import status_badge %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo de Áreas y Ubicaciones - Automatización y Software del Bajío</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+
+  <!-- Encabezado Principal Corporativo -->
+  <header class="main-header">
+    <div class="header-container">
+      <a href="/dashboard" class="brand-wrapper">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="2"></rect>
+            <rect x="14" y="3.5" width="6.5" height="6.5" rx="2"></rect>
+            <rect x="3.5" y="14" width="6.5" height="6.5" rx="2"></rect>
+            <rect x="14" y="14" width="6.5" height="6.5" rx="2"></rect>
+          </svg>
+        </div>
+        <div class="brand-texts">
+          <span class="brand-title">AUTOMATIZACIÓN Y SOFTWARE DEL BAJÍO</span>
+          <span class="brand-subtitle">Sistema de Tickets de Mantenimiento</span>
+        </div>
+      </a>
+
+      <nav class="header-nav">
+        <ul class="nav-links">
+          <li><a href="/dashboard" class="nav-link">Dashboard</a></li>
+          <li><a href="/tickets" class="nav-link">Tickets</a></li>
+          <li><a href="/equipos" class="nav-link">Catálogo</a></li>
+          <li><a href="/admin/areas" class="nav-link active">Áreas</a></li>
+          {% if user.rol in ("Admin", "Responsable") %}
+          <li><a href="/reportes" class="nav-link">Reportes</a></li>
+          {% endif %}
+          {% if user.rol == "Admin" %}
+          <li><a href="/admin/usuarios" class="nav-link">Gestión de Usuarios</a></li>
+          {% endif %}
+        </ul>
+
+        <div class="user-profile-menu">
+          <div class="user-meta">
+            <span class="user-name">{{ user.nombre_completo }}</span>
+            {% if user.rol == "Admin" %}
+              <span class="badge-role badge-role-admin">Administrador</span>
+            {% elif user.rol == "Responsable" %}
+              <span class="badge-role badge-role-responsable">Responsable Técnico</span>
+            {% else %}
+              <span class="badge-role badge-role-usuario">Usuario Solicitante</span>
+            {% endif %}
+          </div>
+          <a href="/logout" class="btn-logout" title="Cerrar Sesión">Salir</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Gestión de Áreas y Ubicaciones Industriales</h1>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <a href="/equipos" class="btn-secondary">Volver a Equipos</a>
+        {% if user.rol == "Admin" %}
+        <button type="button" class="btn-secondary" onclick="openAreaModal('modal-nueva-categoria')">
+          + Nueva Categoría
+        </button>
+        <button type="button" class="btn-primary" onclick="openAreaModal('modal-nueva-area')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Nueva Área
+        </button>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if success_msg %}
+    <div class="alert-box alert-box-success">
+      <span class="alert-icon">✓</span>
+      <div>{{ success_msg }}</div>
+    </div>
+    {% endif %}
+
+    {% if error_msg %}
+    <div class="alert-box alert-box-error">
+      <span class="alert-icon">!</span>
+      <div>{{ error_msg }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Tabla Completa de Áreas Existentes -->
+    <div class="content-card">
+      <div class="table-responsive">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Nombre del Área</th>
+              <th>Descripción</th>
+              <th>Estado</th>
+              <th style="text-align: right;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in areas %}
+            <tr {% if a.estado == 'Inactivo' %}style="opacity: 0.8;"{% endif %}>
+              <td style="white-space: nowrap;"><span class="folio-code">{{ a.codigo }}</span></td>
+              <td style="font-weight: 600; color: #0f172a;">{{ a.nombre }}</td>
+              <td style="font-size: 12.5px; color: #64748b;">{{ a.descripcion or 'Sin descripción' }}</td>
+              <td>
+                {{ status_badge(a.estado) }}
+              </td>
+              <td style="text-align: right; white-space: nowrap;">
+                <div style="display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end;">
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    style="padding: 4px 11px; font-size: 12px;"
+                    onclick="openAreaDetail(this)"
+                    data-id="{{ a.id }}"
+                    data-codigo="{{ a.codigo }}"
+                    data-nombre="{{ a.nombre }}"
+                    data-descripcion="{{ a.descripcion or 'Sin descripción registrada.' }}"
+                    data-estado="{{ a.estado }}"
+                  >
+                    Ver Detalle
+                  </button>
+                  {% if user.rol == "Admin" %}
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    style="padding: 4px 11px; font-size: 12px;"
+                    onclick="openEditAreaModal(this)"
+                    data-id="{{ a.id }}"
+                    data-codigo="{{ a.codigo }}"
+                    data-nombre="{{ a.nombre }}"
+                    data-descripcion="{{ a.descripcion or '' }}"
+                    data-estado="{{ a.estado }}"
+                  >
+                    Editar
+                  </button>
+                  <form action="/admin/areas/{{ a.id }}/toggle-status" method="POST" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button 
+                      type="submit" 
+                      class="btn-secondary" 
+                      style="padding: 4px 11px; font-size: 12px; min-width: 92px; justify-content: center; color: {% if a.estado == 'Activo' %}#b91c1c{% else %}#15803d{% endif %};"
+                      onclick="return confirm('¿Seguro que deseas cambiar el estado de esta área? Las referencias históricas se conservan.');"
+                    >
+                      {% if a.estado == 'Activo' %}Desactivar{% else %}Activar{% endif %}
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" style="text-align: center; padding: 32px; color: #64748b;">
+                No hay áreas registradas en el catálogo.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Catálogo de Categorías de Servicio (HU-04) -->
+    <div class="content-card" style="margin-top: 22px;">
+      <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0;">Catálogo de Categorías de Servicio</h2>
+          <p style="font-size: 12.5px; color: #64748b; margin: 2px 0 0;">Clasificaciones utilizadas al registrar y atender solicitudes; las desactivadas conservan su referencia histórica.</p>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Clave</th>
+              <th>Nombre de Categoría</th>
+              <th>Descripción</th>
+              <th>Estado</th>
+              {% if user.rol == "Admin" %}
+              <th style="text-align: right;">Acciones</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in categorias %}
+            <tr {% if c.estado == 'Inactivo' %}style="opacity: 0.8;"{% endif %}>
+              <td style="white-space: nowrap;"><span class="folio-code">{{ c.clave }}</span></td>
+              <td style="font-weight: 600; color: #0f172a;">{{ c.valor }}</td>
+              <td style="font-size: 12.5px; color: #64748b;">{{ c.descripcion or 'Sin descripción' }}</td>
+              <td>{{ status_badge(c.estado) }}</td>
+              {% if user.rol == "Admin" %}
+              <td style="text-align: right; white-space: nowrap;">
+                <div style="display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end;">
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    style="padding: 4px 11px; font-size: 12px;"
+                    onclick="openEditCategoryModal(this)"
+                    data-id="{{ c.id }}"
+                    data-clave="{{ c.clave }}"
+                    data-valor="{{ c.valor }}"
+                    data-descripcion="{{ c.descripcion or '' }}"
+                    data-estado="{{ c.estado }}"
+                  >
+                    Editar
+                  </button>
+                  <form action="/admin/categorias/{{ c.id }}/toggle-status" method="POST" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button
+                      type="submit"
+                      class="btn-secondary"
+                      style="padding: 4px 11px; font-size: 12px; min-width: 92px; justify-content: center; color: {% if c.estado == 'Activo' %}#b91c1c{% else %}#15803d{% endif %};"
+                      onclick="return confirm('¿Seguro que deseas cambiar el estado de esta categoría? Las referencias históricas se conservan.');"
+                    >
+                      {% if c.estado == 'Activo' %}Desactivar{% else %}Activar{% endif %}
+                    </button>
+                  </form>
+                </div>
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" style="text-align: center; padding: 28px; color: #64748b;">
+                No hay categorías registradas en el catálogo.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  {% if user.rol == "Admin" %}
+  <!-- Modal: Registrar Nueva Categoría -->
+  <div id="modal-nueva-categoria" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-nueva-cat-title">
+    <div class="modal-box" style="max-width: 480px; border-radius: 20px;">
+      <div class="modal-header">
+        <h3 id="modal-nueva-cat-title" class="modal-title">Registrar Nueva Categoría de Servicio</h3>
+        <button type="button" class="modal-close" onclick="closeAreaModal('modal-nueva-categoria')" aria-label="Cerrar">&times;</button>
+      </div>
+      <form action="/admin/categorias" method="POST" style="padding: 20px 24px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="cat_valor">Nombre de Categoría *</label>
+          <input type="text" id="cat_valor" name="valor" class="form-input" placeholder="Ej: Instrumentación y Control" style="padding-left: 12px;" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="cat_clave">Clave Corta (opcional)</label>
+          <input type="text" id="cat_clave" name="clave" class="form-input" placeholder="Ej: INST" style="padding-left: 12px; text-transform: uppercase;">
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="cat_desc">Descripción</label>
+          <textarea id="cat_desc" name="descripcion" class="form-input" rows="3" style="height: auto; padding: 10px 12px;" placeholder="Tipos de fallas o servicios incluidos..."></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label class="form-label" for="cat_estado">Estado *</label>
+          <select id="cat_estado" name="estado" class="form-input" style="padding-left: 10px;">
+            <option value="Activo" selected>Activo</option>
+            <option value="Inactivo">Inactivo</option>
+          </select>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn-secondary" onclick="closeAreaModal('modal-nueva-categoria')">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Categoría</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Registrar Nueva Área -->
+  <div id="modal-nueva-area" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-nueva-area-title">
+    <div class="modal-box" style="max-width: 480px; border-radius: 20px;">
+      <div class="modal-header">
+        <h3 id="modal-nueva-area-title" class="modal-title">Registrar Nueva Área</h3>
+        <button type="button" class="modal-close" onclick="closeAreaModal('modal-nueva-area')" aria-label="Cerrar">&times;</button>
+      </div>
+      <form action="/admin/areas" method="POST" style="padding: 20px 24px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="codigo">Código de Área *</label>
+          <input type="text" id="codigo" name="codigo" class="form-input" placeholder="Ej: AREA-CAL-07" style="padding-left: 12px; text-transform: uppercase;" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="nombre">Nombre del Área *</label>
+          <input type="text" id="nombre" name="nombre" class="form-input" placeholder="Ej: Laboratorio de Calidad" style="padding-left: 12px;" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="descripcion">Descripción</label>
+          <textarea id="descripcion" name="descripcion" class="form-input" rows="3" style="height: auto; padding: 10px 12px;" placeholder="Descripción de las instalaciones..."></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label class="form-label" for="estado">Estado *</label>
+          <select id="estado" name="estado" class="form-input" style="padding-left: 10px;">
+            <option value="Activo" selected>Activo</option>
+            <option value="Inactivo">Inactivo</option>
+          </select>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn-secondary" onclick="closeAreaModal('modal-nueva-area')">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Área</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Área -->
+  <div id="modal-editar-area" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-editar-area-title">
+    <div class="modal-box" style="max-width: 480px; border-radius: 20px;">
+      <div class="modal-header">
+        <h3 id="modal-editar-area-title" class="modal-title">Editar Área Industrial</h3>
+        <button type="button" class="modal-close" onclick="closeAreaModal('modal-editar-area')" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="edit-area-form" action="" method="POST" style="padding: 20px 24px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="edit_area_codigo">Código de Área *</label>
+          <input type="text" id="edit_area_codigo" name="codigo" class="form-input" style="padding-left: 12px; text-transform: uppercase;" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="edit_area_nombre">Nombre del Área *</label>
+          <input type="text" id="edit_area_nombre" name="nombre" class="form-input" style="padding-left: 12px;" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="edit_area_descripcion">Descripción</label>
+          <textarea id="edit_area_descripcion" name="descripcion" class="form-input" rows="3" style="height: auto; padding: 10px 12px;"></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label class="form-label" for="edit_area_estado">Estado *</label>
+          <select id="edit_area_estado" name="estado" class="form-input" style="padding-left: 10px;">
+            <option value="Activo">Activo</option>
+            <option value="Inactivo">Inactivo</option>
+          </select>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn-secondary" onclick="closeAreaModal('modal-editar-area')">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Categoría -->
+  <div id="modal-editar-categoria" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-editar-cat-title">
+    <div class="modal-box" style="max-width: 480px; border-radius: 20px;">
+      <div class="modal-header">
+        <h3 id="modal-editar-cat-title" class="modal-title">Editar Categoría de Servicio</h3>
+        <button type="button" class="modal-close" onclick="closeAreaModal('modal-editar-categoria')" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="edit-cat-form" action="" method="POST" style="padding: 20px 24px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="edit_cat_valor">Nombre de Categoría *</label>
+          <input type="text" id="edit_cat_valor" name="valor" class="form-input" style="padding-left: 12px;" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="edit_cat_clave">Clave Corta (opcional)</label>
+          <input type="text" id="edit_cat_clave" name="clave" class="form-input" style="padding-left: 12px; text-transform: uppercase;">
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="edit_cat_desc">Descripción</label>
+          <textarea id="edit_cat_desc" name="descripcion" class="form-input" rows="3" style="height: auto; padding: 10px 12px;"></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label class="form-label" for="edit_cat_estado">Estado *</label>
+          <select id="edit_cat_estado" name="estado" class="form-input" style="padding-left: 10px;">
+            <option value="Activo">Activo</option>
+            <option value="Inactivo">Inactivo</option>
+          </select>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn-secondary" onclick="closeAreaModal('modal-editar-categoria')">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Modal: Detalle de Área -->
+  <div id="modal-detalle-area" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-detalle-area-title">
+    <div class="modal-box" style="max-width: 500px; border-radius: 20px;">
+      <div class="modal-header">
+        <h3 id="modal-detalle-area-title" class="modal-title">Detalle del Área Industrial</h3>
+        <button type="button" class="modal-close" onclick="closeAreaModal('modal-detalle-area')" aria-label="Cerrar">&times;</button>
+      </div>
+      <div style="padding: 20px 24px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
+          <span id="det-area-codigo" class="folio-code"></span>
+          <span id="det-area-estado" class="badge-status"></span>
+        </div>
+        <div style="margin-bottom: 14px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin-bottom: 4px;">Nombre del Área</div>
+          <div id="det-area-nombre" style="font-size: 16px; font-weight: 700; color: #0f172a;"></div>
+        </div>
+        <div style="margin-bottom: 20px; background: #f8faff; border: 1px solid #e6edf7; border-radius: 14px; padding: 12px 14px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin-bottom: 4px;">Descripción</div>
+          <div id="det-area-desc" style="font-size: 13px; color: #334155; line-height: 1.5;"></div>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+          <a id="det-area-equipos-link" href="/equipos" class="btn-secondary">Ver Equipos del Área</a>
+          <a id="det-area-tickets-link" href="/tickets" class="btn-primary">Ver Tickets del Área</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openAreaModal(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.add('active');
+    }
+    function closeAreaModal(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.remove('active');
+    }
+    function openAreaDetail(btn) {
+      var id = btn.getAttribute('data-id');
+      var codigo = btn.getAttribute('data-codigo');
+      var nombre = btn.getAttribute('data-nombre');
+      var desc = btn.getAttribute('data-descripcion');
+      var estado = btn.getAttribute('data-estado');
+
+      document.getElementById('det-area-codigo').textContent = codigo;
+      document.getElementById('det-area-nombre').textContent = nombre;
+      document.getElementById('det-area-desc').textContent = desc;
+
+      var estEl = document.getElementById('det-area-estado');
+      estEl.className = 'badge-status ' + (estado === 'Activo' ? 'status-activo' : 'status-inactivo');
+      estEl.textContent = estado;
+
+      document.getElementById('det-area-equipos-link').href = '/equipos?area_id=' + encodeURIComponent(id);
+      document.getElementById('det-area-tickets-link').href = '/tickets?area=' + encodeURIComponent(id);
+
+      openAreaModal('modal-detalle-area');
+    }
+    function openEditAreaModal(btn) {
+      var id = btn.getAttribute('data-id');
+      document.getElementById('edit-area-form').action = '/admin/areas/' + encodeURIComponent(id) + '/editar';
+      document.getElementById('edit_area_codigo').value = btn.getAttribute('data-codigo') || '';
+      document.getElementById('edit_area_nombre').value = btn.getAttribute('data-nombre') || '';
+      document.getElementById('edit_area_descripcion').value = btn.getAttribute('data-descripcion') || '';
+      document.getElementById('edit_area_estado').value = btn.getAttribute('data-estado') || 'Activo';
+      openAreaModal('modal-editar-area');
+    }
+    function openEditCategoryModal(btn) {
+      var id = btn.getAttribute('data-id');
+      document.getElementById('edit-cat-form').action = '/admin/categorias/' + encodeURIComponent(id) + '/editar';
+      document.getElementById('edit_cat_clave').value = btn.getAttribute('data-clave') || '';
+      document.getElementById('edit_cat_valor').value = btn.getAttribute('data-valor') || '';
+      document.getElementById('edit_cat_desc').value = btn.getAttribute('data-descripcion') || '';
+      document.getElementById('edit_cat_estado').value = btn.getAttribute('data-estado') || 'Activo';
+      openAreaModal('modal-editar-categoria');
+    }
+    document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) overlay.classList.remove('active');
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.active').forEach(function (m) {
+          m.classList.remove('active');
+        });
+      }
+    });
+  </script>
+
+  <footer class="page-footer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <polyline points="12 6 12 12 16 14"></polyline>
+    </svg>
+    <span>Zona horaria: {{ TIMEZONE_LABEL }}</span>
+  </footer>
+
+</body>
+</html>
+

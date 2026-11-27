@@ -1,0 +1,870 @@
+{% from "_macros.html" import status_badge %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ticket {{ ticket.codigo }} - Automatización y Software del Bajío</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body class="ind-page">
+
+  <!-- Encabezado Principal Corporativo -->
+  <header class="main-header">
+    <div class="header-container">
+      <a href="/dashboard" class="brand-wrapper">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="2"></rect>
+            <rect x="14" y="3.5" width="6.5" height="6.5" rx="2"></rect>
+            <rect x="3.5" y="14" width="6.5" height="6.5" rx="2"></rect>
+            <rect x="14" y="14" width="6.5" height="6.5" rx="2"></rect>
+          </svg>
+        </div>
+        <div class="brand-texts">
+          <span class="brand-title">AUTOMATIZACIÓN Y SOFTWARE DEL BAJÍO</span>
+          <span class="brand-subtitle">Sistema de Tickets de Mantenimiento</span>
+        </div>
+      </a>
+
+      <nav class="header-nav">
+        <ul class="nav-links">
+          <li><a href="/dashboard" class="nav-link">Dashboard</a></li>
+          <li><a href="/tickets" class="nav-link active">Tickets</a></li>
+          <li><a href="/equipos" class="nav-link">Catálogo</a></li>
+          <li><a href="/admin/areas" class="nav-link">Áreas</a></li>
+          {% if user.rol in ("Admin", "Responsable") %}
+          <li><a href="/reportes" class="nav-link">Reportes</a></li>
+          {% endif %}
+          {% if user.rol == "Admin" %}
+          <li><a href="/admin/usuarios" class="nav-link">Gestión de Usuarios</a></li>
+          {% endif %}
+        </ul>
+
+        <div class="user-profile-menu">
+          <div class="user-meta">
+            <span class="user-name">{{ user.nombre_completo }}</span>
+            {% if user.rol == "Admin" %}
+              <span class="badge-role badge-role-admin">Administrador</span>
+            {% elif user.rol == "Responsable" %}
+              <span class="badge-role badge-role-responsable">Responsable Técnico</span>
+            {% else %}
+              <span class="badge-role badge-role-usuario">Usuario Solicitante</span>
+            {% endif %}
+          </div>
+          <a href="/logout" class="btn-logout" title="Cerrar Sesión">Salir</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- Alertas informativas -->
+    {% if success_msg %}
+      <div class="alert alert-success" role="status">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0; margin-top:2px;" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>{{ success_msg }}</span>
+      </div>
+    {% endif %}
+    {% if error_msg %}
+      <div class="alert alert-error" role="alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0; margin-top:2px;" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>{{ error_msg }}</span>
+      </div>
+    {% endif %}
+
+    <!-- Cabecera Unificada de Orden de Trabajo -->
+    <section class="td-header-card" aria-label="Resumen de la orden de trabajo">
+      <div class="td-header-top">
+        <div style="min-width: 0; flex: 1;">
+          <div class="td-crumb-row">
+            <a href="/tickets" class="td-back-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              Volver al listado
+            </a>
+            <span class="td-divider-sep" aria-hidden="true">/</span>
+            <span class="td-folio-pill">{{ ticket.codigo }}</span>
+
+            <!-- Estado -->
+            {{ status_badge(ticket.estado) }}
+
+            <!-- Prioridad -->
+            {% if ticket.prioridad == "Urgente" %}
+              <span class="badge-prio prio-urgente">Urgente</span>
+            {% elif ticket.prioridad == "Alta" %}
+              <span class="badge-prio prio-alta">Alta</span>
+            {% elif ticket.prioridad == "Media" %}
+              <span class="badge-prio prio-media">Media</span>
+            {% else %}
+              <span class="badge-prio prio-baja">Baja</span>
+            {% endif %}
+
+            <!-- Tipo de Cierre -->
+            {% if ticket.tipo_cierre == "Con Solución" %}
+              <span class="ind-chip ind-chip-ok">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Con Solución
+              </span>
+            {% elif ticket.tipo_cierre == "Sin Solución" %}
+              <span class="ind-chip ind-chip-alert">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                Sin Solución (Justificado)
+              </span>
+            {% endif %}
+
+            <!-- Indicador de Recurrencia -->
+            {% if ticket.es_recurrencia == 1 or ticket.tipo_relacion == "Recurrencia" %}
+              <span class="ind-chip ind-chip-warn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                Atención por Recurrencia
+              </span>
+            {% endif %}
+          </div>
+
+          <h1 class="td-title">{{ ticket.titulo }}</h1>
+
+          <div class="td-submeta">
+            <span>Categoría: <strong>{{ ticket.categoria }}</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Área: <strong>{{ ticket.area_nombre or 'General' }}</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Registrado: <strong class="mono">{{ ticket.created_at }}</strong></span>
+          </div>
+        </div>
+
+        <!-- Acciones de Ciclo de Vida -->
+        <div class="td-header-actions">
+          {% if ticket.estado != "Cerrado" %}
+            {% if user.rol in ("Admin", "Responsable") and ticket.estado in ("En Proceso", "En Espera") %}
+              <button type="button" onclick="openModal('modal-resolver')" class="ind-btn ind-btn-confirm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Registrar Solución
+              </button>
+              <button type="button" onclick="openModal('modal-cierre-sin-solucion')" class="ind-btn ind-btn-warn">
+                Cerrar Sin Solución
+              </button>
+            {% elif ticket.estado == "Resuelto" and (user.rol == "Admin" or ticket.solicitante_id == user.id) %}
+              <button type="button" onclick="openModal('modal-cierre-con-solucion')" class="ind-btn ind-btn-confirm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Confirmar Cierre (Conforme)
+              </button>
+              <button type="button" onclick="openModal('modal-cierre-sin-solucion')" class="ind-btn ind-btn-warn">
+                Cerrar Sin Solución
+              </button>
+            {% endif %}
+          {% else %}
+            {% if user.rol in ("Admin", "Responsable") or ticket.solicitante_id == user.id %}
+              <button type="button" onclick="openModal('modal-recurrencia')" class="ind-btn ind-btn-amber">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                Reportar Recurrencia
+              </button>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Stepper de Ciclo de Vida Integrado -->
+      <div class="td-lifecycle-bar" aria-label="Progreso del ciclo de vida del ticket">
+        {% if ticket.estado in ("Cancelado", "Duplicado") %}
+          <div class="td-terminal-note">
+            {{ status_badge(ticket.estado, 'Estado Terminal: ' ~ ticket.estado) }}
+            {% if ticket.estado == "Duplicado" and ticket.ticket_relacionado_codigo %}
+              <span>
+                Vinculado al ticket original:
+                <a href="/tickets/{{ ticket.ticket_relacionado_id }}" class="folio-code" style="text-decoration: underline;">
+                  {{ ticket.ticket_relacionado_codigo }}
+                </a>
+              </span>
+            {% endif %}
+          </div>
+        {% else %}
+          {% set step_order = {'Abierto': 0, 'En Proceso': 1, 'En Espera': 2, 'Resuelto': 3, 'Cerrado': 4} %}
+          {% set curr_idx = step_order.get(ticket.estado, 0) %}
+
+          <div class="td-step {% if curr_idx > 0 %}is-done{% elif curr_idx == 0 %}is-current{% endif %}">
+            <span class="td-step-dot">{% if curr_idx > 0 %}✓{% else %}1{% endif %}</span>
+            <span>Abierto</span>
+          </div>
+          <div class="td-step-line {% if curr_idx > 0 %}is-done{% endif %}" aria-hidden="true"></div>
+
+          <div class="td-step {% if curr_idx >= 2 %}is-done{% elif curr_idx == 1 %}is-current{% endif %}">
+            <span class="td-step-dot">{% if curr_idx >= 2 %}✓{% else %}2{% endif %}</span>
+            <span>En Proceso</span>
+          </div>
+          <div class="td-step-line {% if curr_idx >= 2 %}is-done{% endif %}" aria-hidden="true"></div>
+
+          <div class="td-step {% if curr_idx == 2 %}is-current{% endif %}">
+            <span class="td-step-dot">3</span>
+            <span>En Espera</span>
+          </div>
+          <div class="td-step-line {% if curr_idx >= 3 %}is-done{% endif %}" aria-hidden="true"></div>
+
+          <div class="td-step {% if curr_idx == 4 %}is-done{% elif curr_idx == 3 %}is-current{% endif %}">
+            <span class="td-step-dot">{% if curr_idx == 4 %}✓{% else %}4{% endif %}</span>
+            <span>Resuelto</span>
+          </div>
+          <div class="td-step-line {% if curr_idx == 4 %}is-done{% endif %}" aria-hidden="true"></div>
+
+          <div class="td-step {% if curr_idx == 4 %}is-current{% endif %}">
+            <span class="td-step-dot">5</span>
+            <span>Cerrado</span>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Tira de Métricas de Tiempo Integrada -->
+      <div class="td-timing-strip">
+        <div class="td-timing-cell">
+          <span class="td-timing-label">Tiempo Total (Lead Time)</span>
+          <span class="td-timing-val">{{ ticket.metricas_tiempo.tiempo_total_texto }}</span>
+        </div>
+        <div class="td-timing-cell">
+          <span class="td-timing-label">Tiempo en Espera</span>
+          <span class="td-timing-val is-espera">{{ ticket.metricas_tiempo.tiempo_espera_texto }}</span>
+        </div>
+        <div class="td-timing-cell">
+          <span class="td-timing-label">Tiempo Neto de Atención</span>
+          <span class="td-timing-val is-neto">{{ ticket.metricas_tiempo.tiempo_neto_texto }}</span>
+        </div>
+        <div class="td-timing-cell">
+          <span class="td-timing-label">Tiempo Fuera de Servicio</span>
+          <span class="td-timing-val {% if ticket.equipo_fuera_servicio or (ticket.metricas_tiempo.tiempo_fuera_servicio_minutos or 0) > 0 %}is-downtime{% endif %}">
+            {{ ticket.metricas_tiempo.tiempo_fuera_servicio_texto or '0 min' }}
+          </span>
+        </div>
+      </div>
+
+      {% if ticket.motivo_espera and ticket.estado == 'En Espera' %}
+      <div class="td-inline-notice">
+        <strong>Motivo Actual de Espera:</strong> {{ ticket.motivo_espera }}
+      </div>
+      {% endif %}
+
+      {% if ticket.motivo_cancelacion %}
+      <div class="td-inline-notice is-crit">
+        <strong>Motivo de Cancelación / Excepción:</strong> {{ ticket.motivo_cancelacion }}
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- Callouts de Estado Terminal, Recurrencia y Solución -->
+    {% if ticket.estado == "Cerrado" %}
+    <div class="td-callout td-callout-locked">
+      <div class="td-callout-head">
+        <div class="td-callout-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          Atención Cerrada Definitivamente (Registro Inmutable)
+        </div>
+        <span class="td-callout-time">Cierre: {{ ticket.fecha_cierre or ticket.updated_at }}</span>
+      </div>
+      <div class="td-callout-body">Este ticket completó su ciclo de vida ({% if ticket.tipo_cierre == 'Con Solución' %}con solución técnica verificada{% else %}cierre justificado sin solución{% endif %}). Las modificaciones ordinarias de estado, reasignación y comentarios están bloqueadas; si la falla reaparece, utiliza "Reportar Recurrencia".</div>
+    </div>
+    {% endif %}
+
+    {% if ticket.ticket_origen_recurrencia_codigo %}
+    <div class="td-callout td-callout-recurrence">
+      <div class="td-callout-head">
+        <div class="td-callout-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          Atención Originada por Recurrencia
+        </div>
+        <a href="/tickets/{{ ticket.ticket_origen_recurrencia_id }}" class="ind-btn ind-btn-secondary ind-btn-sm">
+          Ver Ticket Origen →
+        </a>
+      </div>
+      <div class="td-callout-body">Este requerimiento se originó por reaparición de la falla registrada previamente en <a href="/tickets/{{ ticket.ticket_origen_recurrencia_id }}" class="folio-code" style="text-decoration: underline;">{{ ticket.ticket_origen_recurrencia_codigo }}</a> — {{ ticket.ticket_origen_recurrencia_titulo }}.</div>
+    </div>
+    {% endif %}
+
+    {% if ticket.tickets_recurrentes %}
+    <div class="td-callout td-callout-children">
+      <div class="td-callout-head">
+        <div class="td-callout-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          Atenciones Posteriores por Recurrencia ({{ ticket.tickets_recurrentes|length }})
+        </div>
+      </div>
+      <div class="td-child-list">
+        {% for rec in ticket.tickets_recurrentes %}
+        <div class="td-child-row">
+          <div>
+            <a href="/tickets/{{ rec.id }}" class="td-child-link">
+              <span class="folio-code">{{ rec.codigo }}</span> — {{ rec.titulo }}
+            </a>
+            <span class="ledger-card-meta mono" style="margin-left: 8px;">{{ rec.created_at }}</span>
+          </div>
+          {{ status_badge(rec.estado) }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if ticket.solucion_detalle %}
+    <div class="td-callout td-callout-resolution">
+      <div class="td-callout-head">
+        <div class="td-callout-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          Solución Técnica Implementada
+        </div>
+        <span class="td-callout-time">Registrada: {{ ticket.fecha_resolucion or 'N/D' }}</span>
+      </div>
+      <div class="td-callout-body">{{ ticket.solucion_detalle }}</div>
+    </div>
+    {% endif %}
+
+    {% if ticket.motivo_sin_solucion %}
+    <div class="td-callout td-callout-unresolved">
+      <div class="td-callout-head">
+        <div class="td-callout-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          Justificación Técnica de Cierre Sin Solución
+        </div>
+        <span class="td-callout-time">Cierre: {{ ticket.fecha_cierre or 'N/D' }}</span>
+      </div>
+      <div class="td-callout-body">{{ ticket.motivo_sin_solucion }}</div>
+      <div class="td-callout-footnote">Se conservan todos los diagnósticos previos y evidencias técnicas en la bitácora de auditoría.</div>
+    </div>
+    {% endif %}
+
+    <!-- Layout Principal: Expediente Técnico + Riel Operativo Sticky -->
+    <div class="td-layout">
+
+      <!-- Columna Principal -->
+      <div class="td-main">
+
+        <!-- Descripción del Problema y Participantes -->
+        <section class="td-section">
+          <div class="td-section-head">
+            <h2 class="td-section-title">Situación del Problema y Participantes</h2>
+          </div>
+          <div class="td-section-body">
+            <div class="td-description">{{ ticket.situacion_problema or ticket.descripcion }}</div>
+
+            <div class="td-meta-strip">
+              <div class="td-meta-cell">
+                <span class="td-spec-label">Reportado por</span>
+                <div class="td-spec-val">{{ ticket.detector_nombre or ticket.solicitante_nombre }}</div>
+                <div class="td-spec-sub">Solicitante: {{ ticket.solicitante_nombre }}</div>
+              </div>
+              <div class="td-meta-cell">
+                <span class="td-spec-label">Responsable Técnico</span>
+                <div class="td-spec-val">{{ ticket.responsable_nombre or 'Sin Asignar' }}</div>
+                <div class="td-spec-sub">{{ ticket.responsable_email or 'Pendiente de asignación' }}</div>
+              </div>
+              <div class="td-meta-cell">
+                <span class="td-spec-label">Fecha de Registro</span>
+                <div class="td-spec-val mono">{{ ticket.created_at }}</div>
+                <div class="td-spec-sub">{{ ticket.ubicacion_equipo or ticket.area_nombre or 'Planta general' }}</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ficha Técnica del Activo Industrial -->
+        <section class="td-section">
+          <div class="td-section-head">
+            <h2 class="td-section-title">Equipo Industrial Vinculado</h2>
+            {% if ticket.equipo_estado == 'Activo' %}
+              {{ status_badge('Activo', 'Equipo Activo') }}
+            {% elif ticket.equipo_estado %}
+              {{ status_badge('Inactivo', 'Inactivo (Histórico Conservado)') }}
+            {% endif %}
+          </div>
+          <div class="td-section-body">
+            {% if ticket.equipo_nombre %}
+            <div class="td-spec-grid">
+              <div>
+                <span class="td-spec-label">Código de Activo</span>
+                <div class="td-spec-val mono">{{ ticket.equipo_codigo }}</div>
+              </div>
+              <div>
+                <span class="td-spec-label">Nombre del Equipo</span>
+                <div class="td-spec-val">{{ ticket.equipo_nombre }}</div>
+              </div>
+              <div>
+                <span class="td-spec-label">Marca y Modelo</span>
+                <div class="td-spec-val">{{ ticket.equipo_marca }} · {{ ticket.equipo_modelo }}</div>
+              </div>
+              <div>
+                <span class="td-spec-label">Número de Serie</span>
+                <div class="td-spec-val mono">{{ ticket.equipo_serie }}</div>
+              </div>
+              <div>
+                <span class="td-spec-label">Área y Ubicación</span>
+                <div class="td-spec-val">{{ ticket.area_nombre }} ({{ ticket.equipo_ubicacion_esp or ticket.ubicacion_equipo }})</div>
+              </div>
+              <div>
+                <span class="td-spec-label">Periodicidad Preventiva</span>
+                <div class="td-spec-val tabular">Cada {{ ticket.equipo_periodicidad or 90 }} días</div>
+                <div class="td-spec-sub mono">Último: {{ ticket.equipo_ultimo_mant or 'N/A' }}</div>
+              </div>
+            </div>
+            {% else %}
+            <p class="muted-empty" style="font-size: 13px; margin: 0;">
+              Este ticket no cuenta con equipo directamente asignado.
+            </p>
+            {% endif %}
+          </div>
+        </section>
+
+        <!-- Evidencias Técnicas Adjuntas -->
+        <section class="td-section">
+          <div class="td-section-head">
+            <h2 class="td-section-title">Evidencias Técnicas y Archivos Adjuntos</h2>
+            <span class="ledger-card-meta mono">{{ ticket.adjuntos|length }} archivo(s)</span>
+          </div>
+          <div class="td-section-body">
+            {% if ticket.adjuntos %}
+            <div class="td-attachment-list">
+              {% for adj in ticket.adjuntos %}
+              <div class="td-attachment-row">
+                <div class="td-attachment-info">
+                  <svg class="td-attachment-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                  </svg>
+                  <div style="min-width: 0;">
+                    <div class="td-attachment-name">{{ adj.nombre_original }}</div>
+                    <div class="td-attachment-meta">
+                      <span class="mono">{{ adj.tamano_formateado }}</span> · Subido por {{ adj.autor_nombre or 'Usuario' }} · <span class="mono">{{ adj.created_at }}</span>
+                    </div>
+                  </div>
+                </div>
+                <a href="/tickets/adjuntos/{{ adj.id }}" target="_blank" class="ind-btn ind-btn-secondary ind-btn-sm">
+                  Descargar / Ver
+                </a>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <p class="muted-empty" style="font-size: 13px; margin-bottom: {% if ticket.estado != 'Cerrado' %}14px{% else %}0{% endif %};">
+              No se han registrado archivos de evidencia en este ticket.
+            </p>
+            {% endif %}
+
+            {% if ticket.estado != "Cerrado" %}
+            <form action="/tickets/{{ ticket.id }}/adjuntar" method="POST" enctype="multipart/form-data" class="td-upload-row">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div style="flex: 1; min-width: 200px;">
+                <input type="file" name="archivo" required class="ind-input">
+                <div class="td-field-hint">Tamaño máximo permitido: 10 MB por archivo</div>
+              </div>
+              <button type="submit" class="ind-btn ind-btn-secondary">
+                Subir Evidencia
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </section>
+
+        <!-- Trazabilidad Cronológica e Historial Inmutable -->
+        <section class="td-section">
+          <div class="td-section-head">
+            <h2 class="td-section-title">Trazabilidad Cronológica y Bitácora</h2>
+            <span class="ledger-card-meta mono">{{ history|length }} eventos</span>
+          </div>
+          <div class="td-section-body">
+            <div class="td-timeline">
+              {% for h in history %}
+              {% set te = h.tipo_evento or '' %}
+              {% if te == 'RESOLUCION' %}
+                {% set node_cls = 'node-resolucion' %}
+              {% elif te == 'CIERRE_CON_SOLUCION' %}
+                {% set node_cls = 'node-cierre-ok' %}
+              {% elif te == 'CIERRE_SIN_SOLUCION' %}
+                {% set node_cls = 'node-cierre-sin' %}
+              {% elif te in ('RECURRENCIA_CREADA', 'RECURRENCIA_ORIGEN') %}
+                {% set node_cls = 'node-recurrencia' %}
+              {% elif te == 'COMENTARIO' or 'Comentario' in (h.accion or '') %}
+                {% set node_cls = 'node-comentario' %}
+              {% else %}
+                {% set node_cls = '' %}
+              {% endif %}
+              <div class="td-event">
+                <span class="td-event-node {{ node_cls }}" aria-hidden="true"></span>
+                <div class="td-event-head">
+                  <div>
+                    <span class="td-event-actor">{{ h.usuario_nombre }}</span>
+                    <span class="td-event-role">[{{ h.usuario_rol }}]</span>
+                    {% if h.tipo_evento %}
+                      <span class="td-event-tag">{{ h.tipo_evento }}</span>
+                    {% endif %}
+                  </div>
+                  <span class="td-event-time">{{ h.created_at }}</span>
+                </div>
+
+                <div class="td-event-action">{{ h.accion }}</div>
+
+                {% if h.comentario %}
+                <p class="td-event-note">{{ h.comentario }}</p>
+                {% endif %}
+
+                {% if h.estado_anterior and h.estado_nuevo %}
+                <div class="td-event-transition">
+                  <code>{{ h.estado_anterior }}</code>
+                  <span aria-hidden="true">→</span>
+                  <code>{{ h.estado_nuevo }}</code>
+                </div>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+
+            {% if ticket.estado != "Cerrado" %}
+            <form action="/tickets/{{ ticket.id }}/comentar" method="POST" enctype="multipart/form-data" class="td-comment-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label for="comentario" class="td-field-label">
+                Registrar Nota Técnica de Seguimiento / Comentario
+              </label>
+              <textarea id="comentario" name="comentario" rows="3" class="ind-textarea" placeholder="Ingresa actualización técnica, observaciones de inspección o notas de servicio..." required style="margin-bottom: 10px;"></textarea>
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <input type="file" name="archivo" class="ind-input" style="max-width: 300px;">
+                <button type="submit" class="ind-btn ind-btn-primary">
+                  Registrar en Bitácora
+                </button>
+              </div>
+            </form>
+            {% endif %}
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Riel Lateral Operativo -->
+      <aside class="td-rail" aria-label="Controles operativos del ticket">
+
+        {% if ticket.estado != "Cerrado" and allowed_transitions %}
+        <div class="td-rail-card">
+          <h2 class="td-rail-title">Avanzar Ciclo de Vida</h2>
+          <form action="/tickets/{{ ticket.id }}/status" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="td-rail-group">
+              <label class="td-field-label" for="fsm_estado">Siguiente Estado</label>
+              <select name="estado" id="fsm_estado" class="ind-select" required onchange="handleFsmChange(this.value)">
+                <option value="">-- Seleccionar Estado --</option>
+                {% for st in allowed_transitions %}
+                <option value="{{ st }}">{{ st }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div id="box_motivo" class="td-rail-group" style="display: none;">
+              <label class="td-field-label" id="lbl_motivo" for="fsm_motivo">Motivo Requerido*</label>
+              <textarea name="comentario" id="fsm_motivo" rows="2" class="ind-textarea" placeholder="Especifique el motivo de la transición..."></textarea>
+            </div>
+
+            <div id="box_duplicado" class="td-rail-group" style="display: none;">
+              <label class="td-field-label" for="ticket_relacionado_id">Ticket Original Relacionado*</label>
+              <select name="ticket_relacionado_id" id="ticket_relacionado_id" class="ind-select">
+                <option value="">-- Seleccionar Ticket --</option>
+                {% for ot in other_tickets %}
+                <option value="{{ ot.id }}">{{ ot.codigo }} - {{ ot.titulo }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="td-rail-group">
+              <input type="hidden" name="downtime_control" value="1">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12.5px; font-weight: 600; color: #334155;">
+                <input type="checkbox" name="equipo_fuera_servicio" value="1" {% if ticket.equipo_fuera_servicio %}checked{% endif %}>
+                <span>Equipo fuera de servicio (paro operativo)</span>
+              </label>
+            </div>
+
+            <button type="submit" class="ind-btn ind-btn-primary" style="width: 100%;">
+              Aplicar Transición
+            </button>
+          </form>
+        </div>
+        {% endif %}
+
+        {% if is_admin and ticket.estado != "Cerrado" %}
+        <div class="td-rail-card">
+          <h2 class="td-rail-title">Asignación y Clasificación</h2>
+          <form action="/tickets/{{ ticket.id }}/reassign" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="td-rail-group">
+              <label class="td-field-label" for="resp_select">Técnico Responsable</label>
+              <select id="resp_select" name="responsable_id" class="ind-select" required>
+                <option value="">-- Seleccionar Técnico Activo --</option>
+                {% for resp in responsables %}
+                <option value="{{ resp.id }}" {% if ticket.responsable_id == resp.id %}selected{% endif %}>
+                  {{ resp.nombre_completo }} ({{ resp.email }})
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="td-rail-group">
+              <label class="td-field-label" for="motivo_reassign">
+                Motivo de Reasignación {% if ticket.responsable_id %}(Obligatorio){% endif %}
+              </label>
+              <textarea id="motivo_reassign" name="motivo" rows="2" class="ind-textarea" placeholder="Justifique el motivo de asignación o reasignación..." {% if ticket.responsable_id %}required{% endif %}></textarea>
+            </div>
+
+            <div class="td-rail-group">
+              <label class="td-field-label" for="cat_select">Categoría</label>
+              <select id="cat_select" name="categoria" class="ind-select">
+                {% for cat in categorias %}
+                <option value="{{ cat.valor }}" {% if ticket.categoria == cat.valor %}selected{% endif %}>{{ cat.valor }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="td-rail-group">
+              <label class="td-field-label" for="prio_select">Prioridad</label>
+              <select id="prio_select" name="prioridad" class="ind-select">
+                <option value="Baja" {% if ticket.prioridad == 'Baja' %}selected{% endif %}>Baja</option>
+                <option value="Media" {% if ticket.prioridad == 'Media' %}selected{% endif %}>Media</option>
+                <option value="Alta" {% if ticket.prioridad == 'Alta' %}selected{% endif %}>Alta</option>
+                <option value="Urgente" {% if ticket.prioridad == 'Urgente' %}selected{% endif %}>Urgente</option>
+              </select>
+            </div>
+
+            <button type="submit" class="ind-btn ind-btn-secondary" style="width: 100%;">
+              Guardar Reasignación
+            </button>
+          </form>
+        </div>
+        {% endif %}
+
+        {% if ticket.estado == "Cerrado" %}
+        <div class="td-rail-card">
+          <h2 class="td-rail-title">Resumen de Cierre</h2>
+          <div class="td-kv-list">
+            <div class="td-kv-row">
+              <span class="td-kv-label">Tipo de Cierre</span>
+              <span class="td-kv-val">{{ ticket.tipo_cierre or 'Definitivo' }}</span>
+            </div>
+            <div class="td-kv-row">
+              <span class="td-kv-label">Fecha de Cierre</span>
+              <span class="td-kv-val mono">{{ ticket.fecha_cierre or ticket.updated_at }}</span>
+            </div>
+            <div class="td-kv-row">
+              <span class="td-kv-label">Eventos en Bitácora</span>
+              <span class="td-kv-val mono">{{ history|length }}</span>
+            </div>
+          </div>
+          {% if user.rol in ("Admin", "Responsable") or ticket.solicitante_id == user.id %}
+          <button type="button" onclick="openModal('modal-recurrencia')" class="ind-btn ind-btn-amber" style="width: 100%; margin-top: 14px;">
+            Reportar Recurrencia
+          </button>
+          {% endif %}
+        </div>
+        {% endif %}
+
+      </aside>
+    </div>
+
+  </main>
+
+  <!-- MODAL: REGISTRAR RESOLUCIÓN TÉCNICA -->
+  <div id="modal-resolver" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Registrar Solución Técnica</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modal-resolver')" aria-label="Cerrar">&times;</button>
+      </div>
+      <form action="/tickets/{{ ticket.id }}/resolver" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <p class="ledger-card-meta" style="margin-bottom: 14px; font-size: 13px; line-height: 1.5;">
+            Documenta en detalle el trabajo técnico realizado, refacciones reemplazadas y pruebas ejecutadas para marcar la avería como resuelta.
+          </p>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="td-field-label" for="solucion_detalle">Solución Técnica Detallada*</label>
+            <textarea id="solucion_detalle" name="solucion_detalle" rows="4" class="ind-textarea" placeholder="Ej: Se reemplazó el fusible de potencia F3, se limpiaron los bornes del contactor y se realizaron 5 ciclos de arranque sin disparos térmicos." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="ind-btn ind-btn-secondary" onclick="closeModal('modal-resolver')">Cancelar</button>
+          <button type="submit" class="ind-btn ind-btn-confirm">Guardar y Marcar Resuelto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAR CIERRE CON SOLUCIÓN -->
+  <div id="modal-cierre-con-solucion" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Confirmar Cierre de Atención Conforme</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modal-cierre-con-solucion')" aria-label="Cerrar">&times;</button>
+      </div>
+      <form action="/tickets/{{ ticket.id }}/cerrar" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="tipo_cierre" value="Con Solución">
+        <div class="modal-body">
+          <p class="ledger-card-meta" style="margin-bottom: 14px; font-size: 13px; line-height: 1.5;">
+            Al confirmar el cierre, la atención pasará al estado definitivo <strong>Cerrado</strong> y quedará protegida contra modificaciones ordinarias.
+          </p>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="td-field-label" for="cierre_sol_obs">Solución Técnica Aplicada / Observaciones de Cierre</label>
+            <textarea id="cierre_sol_obs" name="detalle_o_motivo" rows="3" class="ind-textarea" placeholder="Confirma o complementa la solución técnica satisfactoria...">{{ ticket.solucion_detalle or '' }}</textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="ind-btn ind-btn-secondary" onclick="closeModal('modal-cierre-con-solucion')">Cancelar</button>
+          <button type="submit" class="ind-btn ind-btn-confirm">Confirmar Cierre Definitivo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CIERRE SIN SOLUCIÓN JUSTIFICADO -->
+  <div id="modal-cierre-sin-solucion" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" style="color: var(--ind-alert);">Cierre Sin Solución Técnica</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modal-cierre-sin-solucion')" aria-label="Cerrar">&times;</button>
+      </div>
+      <form action="/tickets/{{ ticket.id }}/cerrar" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="tipo_cierre" value="Sin Solución">
+        <div class="modal-body">
+          <div class="td-callout td-callout-unresolved" style="margin-bottom: 14px; padding: 10px 14px;">
+            <div class="td-callout-body" style="font-size: 12.5px;">
+              Este cierre conservará todos los diagnósticos, comentarios e intentos previos. <strong>Debe justificarse obligatoriamente</strong> el motivo por el cual no es viable o no se soluciona la falla.
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="td-field-label" for="motivo_sin_solucion">Motivo / Justificación Obligatoria de Inviabilidad*</label>
+            <textarea id="motivo_sin_solucion" name="detalle_o_motivo" rows="4" class="ind-textarea" placeholder="Ej: Equipo con tecnología obsoleta descontinuada por el fabricante; no existen refacciones compatibles en mercado. Se recomienda baja patrimonial y sustitución completa." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="ind-btn ind-btn-secondary" onclick="closeModal('modal-cierre-sin-solucion')">Cancelar</button>
+          <button type="submit" class="ind-btn ind-btn-warn-solid">Confirmar Cierre Sin Solución</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREAR ATENCIÓN POR RECURRENCIA -->
+  <div id="modal-recurrencia" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Reportar Recurrencia de Falla</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modal-recurrencia')" aria-label="Cerrar">&times;</button>
+      </div>
+      <form action="/tickets/{{ ticket.id }}/recurrencia" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <p class="ledger-card-meta" style="margin-bottom: 14px; font-size: 13px; line-height: 1.5;">
+            Al registrar una recurrencia, el sistema creará un <strong>nuevo ticket con folio único</strong> vinculado bidireccionalmente a esta atención previa, conservando el equipo ({{ ticket.equipo_codigo or 'N/A' }}), área y categoría.
+          </p>
+          <div class="td-rail-group">
+            <label class="td-field-label" for="rec_detector">Persona que detecta la reaparición</label>
+            <input id="rec_detector" type="text" name="detector_nombre" class="ind-input" value="{{ user.nombre_completo }}" required>
+          </div>
+          <div class="td-rail-group">
+            <label class="td-field-label" for="rec_prioridad">Prioridad de la Recurrencia</label>
+            <select id="rec_prioridad" name="prioridad" class="ind-select">
+              <option value="Alta" selected>Alta (Reaparición de falla)</option>
+              <option value="Urgente">Urgente (Paro de línea)</option>
+              <option value="Media">Media</option>
+              <option value="Baja">Baja</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="td-field-label" for="situacion_falla">Descripción de la Falla Reaparecida*</label>
+            <textarea id="situacion_falla" name="situacion_falla" rows="4" class="ind-textarea" placeholder="Describa el comportamiento observado, si los síntomas son idénticos o si hubo variaciones en la máquina..." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="ind-btn ind-btn-secondary" onclick="closeModal('modal-recurrencia')">Cancelar</button>
+          <button type="submit" class="ind-btn ind-btn-amber">Generar Nueva Atención Relacionada</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="page-footer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"></circle>
+      <polyline points="12 6 12 12 16 14"></polyline>
+    </svg>
+    <span>Zona horaria: {{ TIMEZONE_LABEL }}</span>
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+  <script>
+    function handleFsmChange(val) {
+      const boxMotivo = document.getElementById('box_motivo');
+      const lblMotivo = document.getElementById('lbl_motivo');
+      const boxDuplicado = document.getElementById('box_duplicado');
+      const txtMotivo = document.getElementById('fsm_motivo');
+
+      if (!boxMotivo) return;
+
+      if (val === 'En Espera') {
+        boxMotivo.style.display = 'block';
+        lblMotivo.innerText = 'Motivo Obligatorio de Espera*:';
+        txtMotivo.required = true;
+        txtMotivo.placeholder = 'Ej: En espera de refacciones o paro programado...';
+        if (boxDuplicado) boxDuplicado.style.display = 'none';
+      } else if (val === 'Cancelado') {
+        boxMotivo.style.display = 'block';
+        lblMotivo.innerText = 'Motivo Obligatorio de Cancelación*:';
+        txtMotivo.required = true;
+        txtMotivo.placeholder = 'Justifique el motivo de cancelación de la solicitud...';
+        if (boxDuplicado) boxDuplicado.style.display = 'none';
+      } else if (val === 'Duplicado') {
+        boxMotivo.style.display = 'block';
+        lblMotivo.innerText = 'Motivo de Duplicidad*:';
+        txtMotivo.required = true;
+        txtMotivo.placeholder = 'Explique por qué este ticket es duplicado...';
+        if (boxDuplicado) boxDuplicado.style.display = 'block';
+      } else {
+        boxMotivo.style.display = 'none';
+        txtMotivo.required = false;
+        if (boxDuplicado) boxDuplicado.style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>

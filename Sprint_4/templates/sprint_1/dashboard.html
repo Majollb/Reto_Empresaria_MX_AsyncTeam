@@ -1,0 +1,247 @@
+{% from "_macros.html" import status_badge %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Automatización y Software del Bajío</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body class="ind-page">
+
+  <header class="main-header">
+    <div class="header-container">
+      <a href="/dashboard" class="brand-wrapper">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="2"></rect>
+            <rect x="14" y="3.5" width="6.5" height="6.5" rx="2"></rect>
+            <rect x="3.5" y="14" width="6.5" height="6.5" rx="2"></rect>
+            <rect x="14" y="14" width="6.5" height="6.5" rx="2"></rect>
+          </svg>
+        </div>
+        <div class="brand-texts">
+          <span class="brand-title">AUTOMATIZACIÓN Y SOFTWARE DEL BAJÍO</span>
+          <span class="brand-subtitle">Sistema de Tickets de Mantenimiento</span>
+        </div>
+      </a>
+
+      <nav class="header-nav">
+        <ul class="nav-links">
+          <li><a href="/dashboard" class="nav-link active">Dashboard</a></li>
+          <li><a href="/tickets" class="nav-link">Tickets</a></li>
+          <li><a href="/equipos" class="nav-link">Catálogo</a></li>
+          <li><a href="/admin/areas" class="nav-link">Áreas</a></li>
+          {% if user.rol in ("Admin", "Responsable") %}
+          <li><a href="/reportes" class="nav-link">Reportes</a></li>
+          {% endif %}
+          {% if user.rol == "Admin" %}
+          <li><a href="/admin/usuarios" class="nav-link">Gestión de Usuarios</a></li>
+          {% endif %}
+        </ul>
+
+        <div class="user-profile-menu">
+          <div class="user-meta">
+            <span class="user-name">{{ user.nombre_completo }}</span>
+            {% if user.rol == "Admin" %}
+              <span class="badge-role badge-role-admin">Administrador</span>
+            {% elif user.rol == "Responsable" %}
+              <span class="badge-role badge-role-responsable">Responsable Técnico</span>
+            {% else %}
+              <span class="badge-role badge-role-usuario">Usuario Solicitante</span>
+            {% endif %}
+          </div>
+          <a href="/logout" class="btn-logout" title="Cerrar Sesión">Salir</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Bienvenido, {{ user.nombre_completo }}</h1>
+      </div>
+      <div>
+        <a href="/tickets/nuevo" class="ind-btn ind-btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Registrar Solicitud
+        </a>
+      </div>
+    </div>
+
+    {% set safe_total = stats.total if stats.total > 0 else 1 %}
+    {% set completados = stats.resueltos + stats.cerrados %}
+    {% set pct_resueltos = ((completados * 100) / safe_total)|round(0)|int if stats.total > 0 else 0 %}
+    {% set pct_abiertos = ((stats.abiertos * 100) / safe_total)|round(1) if stats.total > 0 else 0 %}
+    {% set pct_proceso = ((stats.en_proceso * 100) / safe_total)|round(1) if stats.total > 0 else 0 %}
+    {% set pct_espera = ((stats.en_espera * 100) / safe_total)|round(1) if stats.total > 0 else 0 %}
+    {% set pct_res = ((stats.resueltos * 100) / safe_total)|round(1) if stats.total > 0 else 0 %}
+    {% set pct_cerr = ((stats.cerrados * 100) / safe_total)|round(1) if stats.total > 0 else 0 %}
+    {% set pct_canc = ((stats.cancelados * 100) / safe_total)|round(1) if stats.total > 0 else 0 %}
+
+    <!-- Consola de Telemetría Operativa -->
+    <section class="ops-console" aria-label="Indicadores operativos de mantenimiento">
+      <div class="ops-anchor">
+        <div class="ops-anchor-top">
+          <span class="ops-overline">Carga Operativa</span>
+          <span class="ops-anchor-badge">{{ pct_resueltos }}% atendidos</span>
+        </div>
+
+        <div>
+          <div class="ops-anchor-value">{{ stats.total }}</div>
+          <div class="ops-anchor-caption">
+            {% if stats.total == 1 %}Ticket registrado{% else %}Tickets totales registrados{% endif %}
+          </div>
+        </div>
+
+        <div class="ops-dist-wrap">
+          <div class="ops-dist-bar" role="img" aria-label="Distribución de estados de tickets">
+            {% if stats.abiertos > 0 %}<div class="ops-dist-seg seg-abierto" style="width: {{ pct_abiertos }}%;" title="Abiertos: {{ stats.abiertos }}"></div>{% endif %}
+            {% if stats.en_proceso > 0 %}<div class="ops-dist-seg seg-proceso" style="width: {{ pct_proceso }}%;" title="En Proceso: {{ stats.en_proceso }}"></div>{% endif %}
+            {% if stats.en_espera > 0 %}<div class="ops-dist-seg seg-espera" style="width: {{ pct_espera }}%;" title="En Espera: {{ stats.en_espera }}"></div>{% endif %}
+            {% if stats.resueltos > 0 %}<div class="ops-dist-seg seg-resuelto" style="width: {{ pct_res }}%;" title="Resueltos: {{ stats.resueltos }}"></div>{% endif %}
+            {% if stats.cerrados > 0 %}<div class="ops-dist-seg seg-cerrado" style="width: {{ pct_cerr }}%;" title="Cerrados: {{ stats.cerrados }}"></div>{% endif %}
+            {% if stats.cancelados > 0 %}<div class="ops-dist-seg seg-cancelado" style="width: {{ pct_canc }}%;" title="Cancelados/Duplicados: {{ stats.cancelados }}"></div>{% endif %}
+          </div>
+          <div class="ops-dist-legend">
+            <span>Activos: {{ stats.abiertos + stats.en_proceso + stats.en_espera }}</span>
+            <span>Cerrados/Res.: {{ completados }}</span>
+          </div>
+        </div>
+      </div>
+
+      <a href="/tickets?estado=Abierto" class="ops-cell ops-cell-open">
+        <div class="ops-cell-head">
+          <span class="ops-cell-label">Abiertos</span>
+          <span class="ops-signal-dot" aria-hidden="true"></span>
+        </div>
+        <div class="ops-cell-val">{{ stats.abiertos }}</div>
+        <div class="ops-cell-sub">Pendientes de inicio</div>
+      </a>
+
+      <a href="/tickets?estado=En+Proceso" class="ops-cell ops-cell-process">
+        <div class="ops-cell-head">
+          <span class="ops-cell-label">En Proceso</span>
+          <span class="ops-signal-dot" aria-hidden="true"></span>
+        </div>
+        <div class="ops-cell-val">{{ stats.en_proceso }}</div>
+        <div class="ops-cell-sub">Atención técnica activa</div>
+      </a>
+
+      <a href="/tickets?estado=En+Espera" class="ops-cell ops-cell-hold">
+        <div class="ops-cell-head">
+          <span class="ops-cell-label">En Espera</span>
+          <span class="ops-signal-dot" aria-hidden="true"></span>
+        </div>
+        <div class="ops-cell-val">{{ stats.en_espera }}</div>
+        <div class="ops-cell-sub">Pausa por refacción / paro</div>
+      </a>
+
+      <a href="/tickets?estado=Cerrado" class="ops-cell ops-cell-resolved">
+        <div class="ops-cell-head">
+          <span class="ops-cell-label">Resueltos / Cerrados</span>
+          <span class="ops-signal-dot" aria-hidden="true"></span>
+        </div>
+        <div class="ops-cell-val">{{ completados }}</div>
+        <div class="ops-cell-sub tabular">{{ stats.resueltos }} res. · {{ stats.cerrados }} cerr.</div>
+      </a>
+
+      <a href="/tickets?prioridad=Urgente" class="ops-cell ops-cell-urgent {% if stats.urgentes > 0 %}is-active{% endif %}">
+        <div class="ops-cell-head">
+          <span class="ops-cell-label">Urgentes</span>
+          <span class="ops-signal-dot" aria-hidden="true"></span>
+        </div>
+        <div class="ops-cell-val">{{ stats.urgentes }}</div>
+        <div class="ops-cell-sub">
+          {% if stats.urgentes > 0 %}Atención inmediata{% else %}Sin críticos activos{% endif %}
+        </div>
+      </a>
+    </section>
+
+    <!-- Tabla de Tickets Recientes -->
+    <section class="ledger-card">
+      <div class="ledger-card-header">
+        <div>
+          <h2 class="ledger-card-title">Tickets Recientes Autorizados</h2>
+        </div>
+        <a href="/tickets" class="ind-btn ind-btn-secondary ind-btn-sm">Ver Todos</a>
+      </div>
+      <div class="table-responsive">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Folio</th>
+              <th>Título y Ubicación</th>
+              <th>Categoría</th>
+              <th>Prioridad</th>
+              <th>Estado</th>
+              <th>Solicitante</th>
+              <th>Responsable Asignado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in recent_tickets %}
+            <tr>
+              <td><span class="folio-code">{{ t.codigo }}</span></td>
+              <td>
+                <div class="ticket-title-cell">{{ t.titulo }}</div>
+                <div class="ticket-sub-cell">{{ t.ubicacion_equipo or 'Ubicación general' }}</div>
+              </td>
+              <td><span class="ledger-card-meta">{{ t.categoria }}</span></td>
+              <td>
+                {% if t.prioridad == "Urgente" %}
+                  <span class="badge-prio prio-urgente">Urgente</span>
+                {% elif t.prioridad == "Alta" %}
+                  <span class="badge-prio prio-alta">Alta</span>
+                {% elif t.prioridad == "Media" %}
+                  <span class="badge-prio prio-media">Media</span>
+                {% else %}
+                  <span class="badge-prio prio-baja">Baja</span>
+                {% endif %}
+              </td>
+              <td>
+                {{ status_badge(t.estado) }}
+              </td>
+              <td>{{ t.solicitante_nombre }}</td>
+              <td>
+                {% if t.responsable_nombre %}
+                  {{ t.responsable_nombre }}
+                {% else %}
+                  <span class="muted-empty">Sin asignar</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="/tickets/{{ t.id }}" class="ind-btn ind-btn-secondary ind-btn-sm">Consultar</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" class="ledger-empty-row">
+                No hay tickets registrados en tu ámbito de acceso.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"></circle>
+      <polyline points="12 6 12 12 16 14"></polyline>
+    </svg>
+    <span>Zona horaria: {{ TIMEZONE_LABEL }}</span>
+  </footer>
+
+</body>
+</html>

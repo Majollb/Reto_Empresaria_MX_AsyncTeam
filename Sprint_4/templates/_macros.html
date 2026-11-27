@@ -1,0 +1,56 @@
+{% macro status_badge(estado, label=None, extra_style='') %}
+  {%- set st_key = (estado or '')|trim|lower|replace(' ', '-') -%}
+  {%- set cls_map = {
+    'abierto': 'status-abierto',
+    'en-proceso': 'status-en-proceso',
+    'en-espera': 'status-en-espera',
+    'resuelto': 'status-resuelto',
+    'cerrado': 'status-cerrado',
+    'cancelado': 'status-cancelado',
+    'duplicado': 'status-duplicado',
+    'activo': 'status-activo',
+    'inactivo': 'status-inactivo'
+  } -%}
+  {%- set css_cls = cls_map.get(st_key, 'status-cerrado') -%}
+  <span class="badge-status {{ css_cls }}"{% if extra_style %} style="{{ extra_style }}"{% endif %}>
+    <svg class="badge-status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      {%- if st_key == 'abierto' -%}
+        <circle cx="12" cy="12" r="9"></circle>
+        <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"></circle>
+      {%- elif st_key == 'en-proceso' -%}
+        <path d="M12 2v4"></path>
+        <path d="M12 18v4"></path>
+        <path d="M4.93 4.93l2.83 2.83"></path>
+        <path d="M16.24 16.24l2.83 2.83"></path>
+        <path d="M2 12h4"></path>
+        <path d="M18 12h4"></path>
+        <path d="M4.93 19.07l2.83-2.83"></path>
+        <path d="M16.24 7.76l2.83-2.83"></path>
+      {%- elif st_key == 'en-espera' -%}
+        <circle cx="12" cy="12" r="9"></circle>
+        <line x1="10" y1="9" x2="10" y2="15"></line>
+        <line x1="14" y1="9" x2="14" y2="15"></line>
+      {%- elif st_key == 'resuelto' -%}
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M8.5 12.5l2.5 2.5 4.5-5"></path>
+      {%- elif st_key == 'cerrado' -%}
+        <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+        <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+      {%- elif st_key == 'cancelado' -%}
+        <circle cx="12" cy="12" r="9"></circle>
+        <line x1="15" y1="9" x2="9" y2="15"></line>
+        <line x1="9" y1="9" x2="15" y2="15"></line>
+      {%- elif st_key == 'duplicado' -%}
+        <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+        <path d="M4 16V6a2 2 0 0 1 2-2h10"></path>
+      {%- elif st_key == 'activo' -%}
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      {%- elif st_key == 'inactivo' -%}
+        <circle cx="12" cy="12" r="9"></circle>
+        <line x1="8" y1="12" x2="16" y2="12"></line>
+      {%- else -%}
+        <circle cx="12" cy="12" r="9"></circle>
+      {%- endif -%}
+    </svg>{{ label if label is not none else estado }}</span>
+{% endmacro %}
