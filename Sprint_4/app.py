@@ -128,6 +128,10 @@ def get_logged_user():
 # HISTORIA DE USUARIO 1: AUTENTICACIÓN Y SESIÓN SEGURA
 # =========================================================================
 
+@app.route("/favicon.ico")
+def favicon():
+    return redirect("/static/favicon.svg")
+
 @app.route("/")
 def index():
     user = get_logged_user()
